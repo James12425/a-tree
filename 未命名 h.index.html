@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>理科圣诞树</title>
+<style>
+:root{--green:#17613a;--red:#c83f36;--gold:#f2c45c}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 50% 0,#fff 0,#eef7f0 65%,#e1eee5 100%);
+  font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif;color:#214b34}
+.wrap{max-width:850px;margin:auto;padding:22px 14px 36px}
+.head{text-align:center;margin-bottom:14px}
+.head h1{margin:0;font-size:clamp(25px,5vw,38px);color:#17613a;letter-spacing:2px}
+.head p{margin:6px 0 0;color:#668170;font-size:14px}
+.hud{display:flex;justify-content:center;gap:22px;margin:10px 0 4px;font-weight:700}
+.hud span b{color:var(--red);font-size:1.15em}
+.tools{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin:15px 0}
+.tools button{border:0;border-radius:999px;padding:10px 17px;font-size:14px;font-weight:650;
+  cursor:pointer;box-shadow:0 3px 0 #00000016;transition:transform .1s}
+.tools button:active{transform:translateY(2px)}
+.primary{background:#17613a;color:#fff}
+.secondary{background:#fff;color:#315b40}
+.danger{background:#f8e4df;color:#9b352e}
+.stage{display:flex;justify-content:center;position:relative}
+svg.tree{width:min(100%,560px);height:auto;display:block;overflow:visible}
+.ornament{cursor:pointer;transition:transform .15s,filter .15s}
+.ornament:hover{transform:scale(1.25)}
+.ornament.done{filter:drop-shadow(0 0 6px var(--gold))}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#17613a;
+  color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;opacity:0;
+  transition:opacity .25s;pointer-events:none;z-index:20}
+.toast.show{opacity:1}
+.page{position:fixed;inset:0;background:radial-gradient(circle at 50% 0,#fff 0,#eef7f0 70%,#dfeee4 100%);
+  display:none;align-items:center;justify-content:center;padding:16px;z-index:30;
+  animation:fade .22s ease;overflow-y:auto}
+.page.show{display:flex}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.panel{background:#fff;border-radius:22px;padding:24px 20px;width:min(100%,520px);
+  box-shadow:0 20px 60px #0003;text-align:left;max-height:92vh;overflow-y:auto}
+.panel h2{margin:0 0 12px;color:#17613a;font-size:18px;text-align:center}
+.panel .q{font-size:16px;line-height:1.65;font-weight:600;color:#214b34;margin:12px 0 18px;white-space:pre-wrap}
+.opt{display:block;width:100%;text-align:left;border:2px solid #cfe0d5;background:#f8fcf9;
+  border-radius:14px;padding:14px;margin-bottom:10px;font-size:15px;line-height:1.5;
+  color:#214b34;cursor:pointer;font-weight:600}
+.opt:active{transform:scale(.99)}
+.opt.selected{border-color:#17613a;background:#e9f5ee}
+.panel input{width:100%;padding:14px;font-size:20px;text-align:center;border:2px solid #cfe0d5;
+  border-radius:14px;outline:none}
+.panel input:focus{border-color:#17613a}
+.panel .btns{display:flex;gap:10px;margin-top:16px}
+.panel .btns button{flex:1;border:0;border-radius:14px;padding:14px;font-size:16px;
+  font-weight:800;cursor:pointer}
+.ok{background:#17613a;color:#fff}
+.cancel{background:#eef2ef;color:#456}
+.result-emoji{font-size:64px;margin-bottom:8px;text-align:center}
+.result-title{font-size:24px;font-weight:900;margin-bottom:6px;text-align:center}
+.result-good{color:#17613a}
+.result-bad{color:#c83f36}
+.result-sub{color:#668170;font-size:15px;margin-bottom:18px;text-align:center;line-height:1.6}
+.continue{width:100%;border:0;border-radius:14px;padding:14px;font-size:16px;
+  font-weight:800;cursor:pointer;background:#17613a;color:#fff}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>🎄 理科圣诞树</h1>
+    <p>点树上的小挂饰，答对题目把它点亮</p>
+  </div>
+  <div class="hud">
+    <span>得分 <b id="score">0</b></span>
+    <span>点亮 <b id="lit">0</b> / <b id="total">0</b></span>
+  </div>
+  <div class="tools">
+    <button class="primary" id="btnStart">开始答题</button>
+    <button class="secondary" id="btnReset">重新开始</button>
+    <button class="danger" id="btnClear">清空记录</button>
+  </div>
+  <div class="stage">
+    <svg class="tree" viewBox="0 0 560 620" aria-label="圣诞树">
+      <rect x="252" y="520" width="56" height="70" rx="8" fill="#7a4a21"/>
+      <polygon points="280,60 130,250 430,250" fill="#1c7a49"/>
+      <polygon points="280,170 95,400 465,400" fill="#17613a"/>
+      <polygon points="280,290 60,540 500,540" fill="#125030"/>
+      <polygon id="star" points="280,18 292,48 324,48 298,66 308,98 280,78 252,98 262,66 236,48 268,48"
+               fill="#f2c45c" stroke="#d9a520" stroke-width="2"/>
+      <g id="ornaments"></g>
+    </svg>
+  </div>
+</div>
+
+<!-- 答题页 -->
+<div class="page" id="quizPage">
+  <div class="panel">
+    <h2>🧮 答题闯关</h2>
+    <div class="q" id="qText">题目</div>
+    <div id="qOptions"></div>
+    <input id="qInput" inputmode="text" autocomplete="off" placeholder="在这里输入答案">
+    <div class="btns">
+      <button class="ok" id="qSubmit">确定</button>
+      <button class="cancel" id="qBack">返回</button>
+    </div>
+  </div>
+</div>
+
+<!-- 结果页 -->
+<div class="page" id="resultPage">
+  <div class="panel">
+    <div class="result-emoji" id="rEmoji">🎉</div>
+    <div class="result-title" id="rTitle">答对了！</div>
+    <div class="result-sub" id="rSub">+10 分，这颗挂饰点亮啦</div>
+    <button class="continue" id="rContinue">继续点亮下一颗</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================
+   👇 题目区（你的 12 道题）
+   ===================================================== */
+const QUESTIONS = [
+  { text: '解方程：x^2 - |2x - 1| - 4 = 0', ans: '3或-1-√6', alt: ['3,-1-√6','3或-1-√6','x=3或x=-1-√6'] },
+  { text: '若 a^2 - 3a + 1 = 0，求 3a^3 - 8a^2 + a + 3/(a^2+1) 的值', ans: '2' },
+  { text: '已知 t = √2 - 1，若正整数 a、b、m 使等式 (at+m)(bt+m) = 17m 成立，求 ab 的值', ans: '72' },
+  { text: '设 x、y 都是正整数，且使 √(x-116) + √(x+100) = y，求 y 的最大值', ans: '108' },
+  { text: '设 p 是大于 2 的质数，k 为正整数，若函数 y = x^2 + px + (k+1)p - 4 的图像与 x 轴的两个交点的横坐标至少有一个为整数，求 k 的值', ans: '1' },
+  { text: '等腰梯形 ABCD 中，AB∥CD，AB>CD，AD=BC，对角线 AC、BD 交于 O，∠AOB=60°，E、F、M 分别是 OD、OA、BC 中点。求证：△EFM 是等边三角形', options: ['A. 已证明（等边）', 'B. 不是等边'], ans: 'A' },
+  { text: 'sin75° 的值是？', ans: '(√6-√2)/4', alt: ['(√6-√2)/4','√6-√2/4'] },
+  { text: 'cos18° 的值是？', ans: '√(10+2√5)/4', alt: ['√(10+2√5)/4'] },
+  { text: '△ABC 中 AB=1，AC=2，以 BC 为边向三角形外作正方形 BCDE，连结 AD、AE，求 AD+AE 的最大值', ans: '3√2+3' },
+  { text: '已知点 I 是 △ABC 的内心，连结 AI 并延长交外接圆于 D、交 BC 于 E，若 AB=3，AC=4 且 IE=ED，求 BC 的长度', ans: '7/2' },
+  { text: '1 + 1 等于多少？', ans: '2' },
+  { text: '1 - (-1) 等于多少？', ans: '0' }
+];
+
+/* =====================================================
+   下面不用改
+   ===================================================== */
+const ORNAMENT_POS = [
+  {x:280,y:130},{x:210,y:190},{x:350,y:190},
+  {x:160,y:270},{x:400,y:270},{x:280,y:300},
+  {x:120,y:380},{x:440,y:380},{x:230,y:420},
+  {x:330,y:420},{x:100,y:490},{x:460,y:490},
+  {x:200,y:510},{x:360,y:510}
+];
+const COLORS = ['#c83f36','#f2c45c','#e8743b','#c83f36','#f2c45c'];
+
+let ornState = [], score = 0, activeIdx = -1, started = false, selectedOpt = '';
+
+function normalize(s){
+  return String(s).replace(/\s+/g,'').replace(/或/g,',').replace(/，/g,',').toUpperCase();
+}
+function checkAnswer(user, q){
+  const u = normalize(user);
+  const targets = [q.ans, ...(q.alt || [])];
+  return targets.some(t => normalize(t) === u);
+}
+
+const ns = 'http://www.w3.org/2000/svg';
+function buildOrnaments(){
+  const g = document.getElementById('ornaments');
+  g.innerHTML = '';
+  ornState = ORNAMENT_POS.map((_,i) => ({
+    done: false,
+    q: QUESTIONS[i % QUESTIONS.length]
+  }));
+  ORNAMENT_POS.forEach((p,i)=>{
+    const c = document.createElementNS(ns,'circle');
+    c.setAttribute('cx',p.x); c.setAttribute('cy',p.y); c.setAttribute('r',16);
+    c.setAttribute('fill', COLORS[i % COLORS.length]);
+    c.setAttribute('stroke','#fff'); c.setAttribute('stroke-width','3');
+    c.classList.add('ornament'); c.dataset.idx = i;
+    c.addEventListener('click', ()=> onOrnamentClick(i));
+    g.appendChild(c);
+  });
+  updateHud();
+}
+
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('show'));
+  document.getElementById(id).classList.add('show');
+}
+function hidePages(){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('show'));
+}
+
+function onOrnamentClick(i){
+  if(!started){ toast('先点「开始答题」哦'); return; }
+  if(ornState[i].done){ toast('这颗已经点亮啦 ✨'); return; }
+  activeIdx = i;
+  renderQuestion(ornState[i].q);
+  showPage('quizPage');
+}
+
+function renderQuestion(q){
+  document.getElementById('qText').textContent = q.text;
+  const optBox = document.getElementById('qOptions');
+  const input = document.getElementById('qInput');
+  selectedOpt = '';
+
+  if(q.options && q.options.length){
+    input.style.display = 'none';
+    optBox.innerHTML = '';
+    q.options.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = 'opt';
+      btn.textContent = opt;
+      btn.onclick = ()=>{
+        document.querySelectorAll('.opt').forEach(b=>b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedOpt = opt.trim().charAt(0).toUpperCase();
+      };
+      optBox.appendChild(btn);
+    });
+  }else{
+    optBox.innerHTML = '';
+    input.style.display = 'block';
+    input.value = '';
+    setTimeout(()=>input.focus(), 80);
+  }
+}
+
+function submitAnswer(){
+  const q = ornState[activeIdx].q;
+  let userAns = '';
+  if(q.options && q.options.length){
+    if(!selectedOpt){ toast('请先选一个选项'); return; }
+    userAns = selectedOpt;
+  }else{
+    userAns = document.getElementById('qInput').value.trim();
+    if(userAns === ''){ toast('请先输入答案'); return; }
+  }
+
+  const good = checkAnswer(userAns, q);
+
+  if(good){
+    ornState[activeIdx].done = true;
+    score += 10;
+    lightOrnament(activeIdx);
+    updateHud();
+    showResult(true);
+  }else{
+    showResult(false);
+  }
+}
+
+function showResult(good){
+  document.getElementById('rEmoji').textContent = good ? '🎉' : '😅';
+  const title = document.getElementById('rTitle');
+  title.textContent = good ? '答对了！' : '答错了';
+  title.className = 'result-title ' + (good ? 'result-good' : 'result-bad');
+  document.getElementById('rSub').textContent = good
+    ? '+10 分，这颗挂饰点亮啦'
+    : `正确答案是 ${ornState[activeIdx].q.ans}，再试一次吧`;
+  showPage('resultPage');
+}
+
+function lightOrnament(i){
+  const c = document.querySelector(`.ornament[data-idx="${i}"]`);
+  if(c){ c.setAttribute('fill','#f2c45c'); c.classList.add('done'); }
+}
+
+function updateHud(){
+  document.getElementById('score').textContent = score;
+  document.getElementById('lit').textContent = ornState.filter(o=>o.done).length;
+  document.getElementById('total').textContent = ornState.length;
+}
+
+function toast(t){
+  const el = document.getElementById('toast');
+  el.textContent = t; el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(()=>el.classList.remove('show'),1600);
+}
+
+document.getElementById('btnStart').onclick = ()=>{ started = true; toast('开始啦，点挂饰答题吧！'); };
+document.getElementById('btnReset').onclick = ()=>{ started=false; score=0; activeIdx=-1; hidePages(); buildOrnaments(); toast('已重新开始'); };
+document.getElementById('btnClear').onclick = ()=>{ started=false; score=0; activeIdx=-1; hidePages(); buildOrnaments(); toast('记录已清空'); };
+
+document.getElementById('qSubmit').onclick = submitAnswer;
+document.getElementById('qBack').onclick = ()=>{ activeIdx=-1; hidePages(); };
+document.getElementById('qInput').addEventListener('keydown', e=>{ if(e.key==='Enter') submitAnswer(); });
+
+document.getElementById('rContinue').onclick = ()=>{
+  const good = document.getElementById('rTitle').textContent.includes('对');
+  if(!good){
+    renderQuestion(ornState[activeIdx].q);
+    showPage('quizPage');
+  }else{
+    hidePages();
+    if(ornState.every(o=>o.done)) toast('全部点亮，圣诞快乐！🎄✨');
+  }
+};
+
+buildOrnaments();
+</script>
+</body>
+</html>
